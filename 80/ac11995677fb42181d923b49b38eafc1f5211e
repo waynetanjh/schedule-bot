@@ -1,0 +1,26 @@
+rotation.py
+  s_39d009e9376868::t_1476ee97a2c23d 71-82
+test_rotation.py
+  s_39d009e9376868::t_1476ee97a2c23d 1,20-27
+bot.py
+  s_39d009e9376868::t_cfee3af221d7c7 109-110,113-125,127,129-147,149-214
+  s_39d009e9376868::t_bc877cc44f588f 88,239,246,264-265
+README.md
+  s_39d009e9376868::t_2f763eb5076821 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80ac11995677fb42181d923b49b38eafc1f5211e",
+  "prompts": {},
+  "sessions": {
+    "s_39d009e9376868": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c43cab88-5e5b-4836-b998-7017fd80fbe4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "waynetanjh <waynetanjunheng@gmail.com>"
+    }
+  }
+}
