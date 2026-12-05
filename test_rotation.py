@@ -25,3 +25,13 @@ def test_pairs_rotate_and_swap(tmp_path):
     r.swap_weeks(wed, wed + timedelta(weeks=2))
     reloaded = Rotation(PAIRS, wed, State(str(tmp_path / "s.json")))
     assert [reloaded.pair_index(wed + timedelta(weeks=k)) for k in range(4)] == [2, 1, 0, 0]
+
+
+def test_parse_weeks_accepts_common_date_formats():
+    from rotation import parse_weeks
+    today = date(2026, 12, 5)
+    assert parse_weeks("12/16 12/23", today) == [date(2026, 12, 16), date(2026, 12, 23)]
+    assert parse_weeks("Dec 16 dec 23", today) == [date(2026, 12, 16), date(2026, 12, 23)]
+    assert parse_weeks("2026-12-14", today) == [date(2026, 12, 16)]  # a Monday counts as its duty week
+    assert parse_weeks("1/6", today) == [date(2027, 1, 6)]  # no year: next January, not last
+    assert parse_weeks("11/25", today) == [date(2026, 11, 25)]  # a recent past date stays in the past

@@ -1,9 +1,9 @@
-# Copy this into an app's own repo as .github/workflows/publish-image.yml.
-#
-# On every push to main it builds the app's Dockerfile for both linux/amd64 (the OVH VPS) and
-# linux/arm64 (the local VM), and pushes it to ghcr.io/<owner>/<repo> tagged with the commit,
-# e.g. ghcr.io/waynetanjh/my-app:sha-1a2b3c4. To deploy that build, put the tag in
-# apps/<app>/values.yaml in k8s-infrastructure and push.
+# On every push to main (including a merged pull request):
+# 1. publish: builds the Dockerfile for linux/amd64 and linux/arm64 and pushes it to
+#    ghcr.io/waynetanjh/schedule-bot tagged with the commit, e.g. sha-1a2b3c4.
+# 2. deploy: writes that tag into apps/schedule-bot/values.yaml in k8s-infrastructure, and ArgoCD rolls it out.
+#    Needs the INFRA_TOKEN secret: a fine-grained token with Contents read and write on k8s-infrastructure only.
+#    Without it the deploy job is skipped and the image is only published.
 name: Publish image
 
 on:
@@ -48,3 +48,27 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    env:
+      INFRA_TOKEN: ${{ secrets.INFRA_TOKEN }}
+    steps:
+      - name: Point the cluster at the new image
+        run: |
+          if [ -z "$INFRA_TOKEN" ]; then
+            echo "::notice::INFRA_TOKEN isn't set, so the image was published but not deployed."
+            exit 0
+          fi
+          tag="sha-${GITHUB_SHA::7}"
+          git clone --depth 1 "https://x-access-token:${INFRA_TOKEN}@github.com/waynetanjh/k8s-infrastructure.git" infra
+          cd infra
+          sed -i "s|ghcr.io/waynetanjh/schedule-bot:sha-[0-9a-f]*|ghcr.io/waynetanjh/schedule-bot:${tag}|" apps/schedule-bot/values.yaml
+          if git diff --quiet; then
+            echo "Already on ${tag}."
+            exit 0
+          fi
+          git -c user.name="schedule-bot CI" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -am "feat: deploy schedule-bot ${tag}" -m "From ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          git push

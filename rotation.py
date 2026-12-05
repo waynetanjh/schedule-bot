@@ -6,6 +6,7 @@ from the anchor Wednesday, unless a /swap stored an override for that week.
 """
 
 import json
+import re
 import os
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -88,3 +89,40 @@ class Rotation:
     def mark_done(self, week: date, name: str) -> None:
         self.state.data["done"][week.isoformat()] = name
         self.state.save()
+
+
+MONTHS = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
+DATE_PATTERN = re.compile(
+    r"(?P<iso>\d{4}-\d{1,2}-\d{1,2})"
+    r"|(?P<m>\d{1,2})/(?P<d>\d{1,2})(?:/(?P<y>\d{2,4}))?"
+    r"|(?P<mon>[A-Za-z]{3,9})\.?\s*(?P<md>\d{1,2})"
+)
+
+
+def parse_weeks(text: str, today: date) -> list[date]:
+    """Duty weeks named in `text`, e.g. "12/16 12/23", "Dec 16 Dec 23" or "2026-12-16".
+
+    Any day counts as the duty week it falls in. With no year, a date more than two months back is
+    taken to be next year, so in December "1/6" means next January, while "11/25" stays a past date.
+    """
+    weeks = []
+    for m in DATE_PATTERN.finditer(text):
+        if m["iso"]:
+            day = date.fromisoformat("-".join(f"{int(x):02d}" for x in m["iso"].split("-")))
+        else:
+            if m["mon"]:
+                month = MONTHS.get(m["mon"][:3].lower())
+                if month is None:
+                    raise ValueError(f"I don't know the month '{m['mon']}'.")
+                d, y = int(m["md"]), None
+            else:
+                month, d, y = int(m["m"]), int(m["d"]), m["y"]
+            if y:
+                year = int(y) + (2000 if len(y) == 2 else 0)
+            else:
+                year = today.year
+                if date(year, month, d) < today - timedelta(days=60):
+                    year += 1
+            day = date(year, month, d)
+        weeks.append(pickup_wednesday(datetime.combine(day, time(12, 0), TZ)))
+    return weeks
