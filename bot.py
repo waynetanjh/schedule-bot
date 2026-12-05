@@ -6,7 +6,7 @@ Settings come from the environment:
   CHAT_ID             the group the reminders go to
   ROSTER              JSON pairs in turn order, e.g. [[{"name": "Wayne", "id": 123}, ...], ...]
   ANCHOR_WEDNESDAY    the pickup Wednesday of the first pair's week, e.g. 2026-12-09
-  STATE_PATH          where swaps, skips and Done taps are saved (default /data/state.json)
+  STATE_PATH          where swaps and Done taps are saved (default /data/state.json)
 """
 
 import html
@@ -14,7 +14,7 @@ import logging
 import os
 from datetime import date, datetime, time, timedelta
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
@@ -62,7 +62,7 @@ async def send(context: ContextTypes.DEFAULT_TYPE, text: str, week: date | None 
 
 async def tuesday_reminder(context: ContextTypes.DEFAULT_TYPE) -> None:
     week = pickup_wednesday(datetime.now(TZ))
-    if rotation.is_skipped(week) or rotation.done_by(week):
+    if rotation.done_by(week):
         return
     pair = rotation.pair(week)
     await send(context, f"🗑️ {mentions(pair)}, you're on trash this week. Pickup is <b>tomorrow night</b>.\nTap ✅ once the bins are out.", week)
@@ -70,7 +70,7 @@ async def tuesday_reminder(context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def wednesday_reminder(context: ContextTypes.DEFAULT_TYPE) -> None:
     week = pickup_wednesday(datetime.now(TZ))
-    if rotation.is_skipped(week) or rotation.done_by(week):
+    if rotation.done_by(week):
         return
     pair = rotation.pair(week)
     await send(context, f"⏰ {mentions(pair)}, trash goes out <b>tonight</b>! Pickup is tonight.\nTap ✅ once the bins are out.", week)
@@ -101,9 +101,7 @@ async def on_done(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 async def oncall(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     week = pickup_wednesday(datetime.now(TZ))
     lines = [f"🗑️ This week (pickup Wed {week:%b %-d}): {names(rotation.pair(week))}"]
-    if rotation.is_skipped(week):
-        lines.append("   Reminders skipped this week.")
-    elif done := rotation.done_by(week):
+    if done := rotation.done_by(week):
         lines.append(f"   Done ✅ by {done}")
     lines.append(f"Next week: {names(rotation.pair(week + timedelta(days=7)))}")
     await update.message.reply_text("\n".join(lines))
@@ -123,15 +121,6 @@ async def swap(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         f"🔄 Swapped. This week: {names(rotation.pair(week))}. "
         f"Next week: {names(rotation.pair(week + timedelta(days=7)))}."
     )
-
-
-async def skip(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    if not from_roommate(update):
-        await update.message.reply_text("Only roommates on the roster can skip a week.")
-        return
-    week = pickup_wednesday(datetime.now(TZ))
-    rotation.skip(week)
-    await update.message.reply_text(f"⏭️ No trash reminders for the week of Wed {week:%b %-d}. Duty still moves on Thursday.")
 
 
 async def whoami(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -156,17 +145,28 @@ async def help_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "(All times Pacific.) Tap ✅ Done on a reminder once the bins are out and I'll stop nagging.\n\n"
         "/oncall – who's on this week and next\n"
         "/swap – trade this week with next week's pair\n"
-        "/skip – no reminders this week (e.g. holiday)\n"
         "/whoami – your Telegram ID"
     )
 
 
+COMMANDS = [
+    BotCommand("oncall", "Who is on trash this week and next"),
+    BotCommand("swap", "Trade this week with next week's pair"),
+    BotCommand("whoami", "Your Telegram ID"),
+    BotCommand("help", "How this works"),
+]
+
+
+async def set_commands(app: Application) -> None:
+    """Keep Telegram's command menu in step with the handlers below."""
+    await app.bot.set_my_commands(COMMANDS)
+
+
 def main() -> None:
-    app = Application.builder().token(os.environ["TELEGRAM_BOT_TOKEN"]).build()
+    app = Application.builder().token(os.environ["TELEGRAM_BOT_TOKEN"]).post_init(set_commands).build()
     app.add_handler(CommandHandler(["start", "help"], help_text))
     app.add_handler(CommandHandler("oncall", oncall))
     app.add_handler(CommandHandler("swap", swap))
-    app.add_handler(CommandHandler("skip", skip))
     app.add_handler(CommandHandler("whoami", whoami))
     app.add_handler(CallbackQueryHandler(on_done, pattern=r"^done:"))
 

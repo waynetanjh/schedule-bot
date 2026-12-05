@@ -37,11 +37,11 @@ def pickup_wednesday(now: datetime) -> date:
 
 
 class State:
-    """Swaps, skipped weeks and who tapped Done, kept in one JSON file so a restart keeps them."""
+    """Swaps and who tapped Done, kept in one JSON file so a restart keeps them."""
 
     def __init__(self, path: str):
         self.path = path
-        self.data = {"overrides": {}, "skipped": [], "done": {}}
+        self.data = {"overrides": {}, "done": {}}
         if os.path.exists(path):
             with open(path) as f:
                 self.data.update(json.load(f))
@@ -74,14 +74,6 @@ class Rotation:
         self.state.data["overrides"][week.isoformat()] = next_i
         self.state.data["overrides"][nxt.isoformat()] = this_i
         self.state.save()
-
-    def is_skipped(self, week: date) -> bool:
-        return week.isoformat() in self.state.data["skipped"]
-
-    def skip(self, week: date) -> None:
-        if not self.is_skipped(week):
-            self.state.data["skipped"].append(week.isoformat())
-            self.state.save()
 
     def done_by(self, week: date) -> str | None:
         return self.state.data["done"].get(week.isoformat())
