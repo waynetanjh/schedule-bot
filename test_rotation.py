@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from rotation import TZ, Person, Rotation, State, pickup_wednesday
 
@@ -17,10 +17,11 @@ def test_duty_week_turns_over_at_thursday_9am():
 
 
 def test_pairs_rotate_and_swap(tmp_path):
-    r = Rotation(PAIRS, date(2026, 12, 9), State(str(tmp_path / "s.json")))
-    assert [r.pair_index(date(2026, 12, 9) + (date(2026, 12, 16) - date(2026, 12, 9)) * k) for k in range(4)] == [0, 1, 2, 0]
-    r.swap_with_next(date(2026, 12, 9))
-    reloaded = Rotation(PAIRS, date(2026, 12, 9), State(str(tmp_path / "s.json")))
-    assert reloaded.pair_index(date(2026, 12, 9)) == 1
-    assert reloaded.pair_index(date(2026, 12, 16)) == 0
-    assert reloaded.pair_index(date(2026, 12, 23)) == 2
+    wed = date(2026, 12, 9)
+    r = Rotation(PAIRS, wed, State(str(tmp_path / "s.json")))
+    assert [r.pair_index(wed + timedelta(weeks=k)) for k in range(4)] == [0, 1, 2, 0]
+    # Pair 1 (Wayne, Randall) trades this week with pair 3's next week, two weeks out.
+    assert r.next_week_of(2, after=wed) == wed + timedelta(weeks=2)
+    r.swap_weeks(wed, wed + timedelta(weeks=2))
+    reloaded = Rotation(PAIRS, wed, State(str(tmp_path / "s.json")))
+    assert [reloaded.pair_index(wed + timedelta(weeks=k)) for k in range(4)] == [2, 1, 0, 0]

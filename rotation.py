@@ -68,11 +68,18 @@ class Rotation:
     def pair(self, week: date) -> list[Person]:
         return self.roster[self.pair_index(week)]
 
-    def swap_with_next(self, week: date) -> None:
-        nxt = week + timedelta(days=7)
-        this_i, next_i = self.pair_index(week), self.pair_index(nxt)
-        self.state.data["overrides"][week.isoformat()] = next_i
-        self.state.data["overrides"][nxt.isoformat()] = this_i
+    def next_week_of(self, i: int, after: date) -> date | None:
+        """The first duty week after `after` that pair `i` is on."""
+        for k in range(1, 2 * len(self.roster) + 1):
+            week = after + timedelta(days=7 * k)
+            if self.pair_index(week) == i:
+                return week
+        return None
+
+    def swap_weeks(self, a: date, b: date) -> None:
+        ia, ib = self.pair_index(a), self.pair_index(b)
+        self.state.data["overrides"][a.isoformat()] = ib
+        self.state.data["overrides"][b.isoformat()] = ia
         self.state.save()
 
     def done_by(self, week: date) -> str | None:

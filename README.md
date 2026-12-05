@@ -8,7 +8,7 @@ Reminder Bot ([@tinyfish_reminder_bot](https://t.me/tinyfish_reminder_bot)) for 
 | Wednesday 6:00pm | Take it out tonight. Skipped if someone tapped Done. |
 | Thursday 9:00am | Duty passes to the next pair. |
 
-Commands: `/oncall`, `/swap` (trade this week with next week's pair), `/whoami`, `/help`. Only the pair on duty can tap Done; only people on the roster can swap.
+Commands: `/oncall`, `/swap` (the pair on duty asks another pair to trade weeks; that pair has to tap Accept), `/whoami`, `/help`. Only the pair on duty can tap Done or ask to swap.
 
 ## Settings
 
