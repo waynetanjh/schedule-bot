@@ -22,19 +22,14 @@ Only the pair on duty can tap Done.
 |---|---|
 | `/help` | How the bot works, plus a link to this repo |
 | `/duty` | Who's on duty this week, and the next few weeks with dates (swaps included) |
-| `/swap 12/16 12/23` | Trade those two weeks with the other pair, who has to accept (see below) |
+| `/swap 12/16 12/23` | Swap who is on those two weeks (see below) |
 | `/whoami` | Your Telegram user ID, for adding someone to the roster |
 
 ### Swapping weeks
 
-`/swap 12/16 12/23` swaps whoever is on those two weeks. `/duty` lists the upcoming dates. Dates can also be written `Dec 16` or `2026-12-16`, and any day counts as the duty week it falls in.
+`/swap 12/16 12/23` swaps whoever is on those two weeks, straight away, and the bot tags both pairs so everyone sees it. `/duty` lists the upcoming dates. Dates can also be written `Dec 16` or `2026-12-16`, and any day counts as the duty week it falls in.
 
-Nobody can push their week onto someone else without that person agreeing:
-
-1. The person asking must be in one of the two pairs.
-2. The bot tags the other pair with **✅ Accept** and **❌ Decline** buttons. Nothing changes unless someone in that pair taps Accept. The pair that asked can tap Decline to cancel.
-
-A request is refused for weeks in the past or weeks already marked done. Accept does nothing if the rotation changed since the request was sent.
+Anyone in the house group can swap. It's refused outside the group, for weeks in the past, and for weeks already marked done.
 
 ## Code
 

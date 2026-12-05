@@ -114,88 +114,43 @@ def member(pair: list[Person], user_id: int) -> Person | None:
     return next((p for p in pair if p.id == user_id), None)
 
 
-SWAP_USAGE = "Usage: /swap 12/16 12/23\nSwaps whoever is on those two weeks. The other pair has to accept. See /duty for dates."
+SWAP_USAGE = "Usage: /swap 12/16 12/23\nSwaps whoever is on those two weeks. See /duty for dates."
 
 
-def swap_problem(user_id: int, weeks: list[date], this_week: date) -> str | None:
-    """Why this swap can't be asked for, or None if it can."""
+def swap_problem(weeks: list[date], this_week: date) -> str | None:
+    """Why these two weeks can't be swapped, or None if they can."""
     if len(weeks) != 2:
         return SWAP_USAGE
     a, b = weeks
     if a < this_week or b < this_week:
         return "Those weeks are in the past. Pick this week or later; /duty shows the dates."
-    pa, pb = rotation.pair(a), rotation.pair(b)
     if rotation.pair_index(a) == rotation.pair_index(b):
-        return f"{names(pa)} are on both of those weeks, so there's nothing to swap."
-    if not (member(pa, user_id) or member(pb, user_id)):
-        return f"Only {names(pa)} or {names(pb)} can ask to swap those weeks."
+        return f"{names(rotation.pair(a))} are on both of those weeks, so there's nothing to swap."
     if rotation.done_by(a) or rotation.done_by(b):
         return "One of those weeks is already done, so it can't be swapped."
     return None
 
 
-# The Accept and Decline buttons carry the whole request, so it still works after a restart:
-#   swap:yes|no:<asker's week>:<asker's pair>:<other week>:<other pair>
 async def swap(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/swap <date> <date> asks the other pair to trade those two weeks."""
+    """/swap <date> <date> swaps whoever is on those two weeks, and tags both pairs so everyone sees."""
+    if update.effective_chat.id != CHAT_ID:
+        await update.message.reply_text("Swaps only work in the house group.")
+        return
     this_week = pickup_wednesday(datetime.now(TZ))
-    user = update.effective_user.id
     try:
         weeks = parse_weeks(" ".join(context.args), this_week - timedelta(days=6))
     except ValueError as e:
         await update.message.reply_text(f"{e}\n\n{SWAP_USAGE}")
         return
-    if problem := swap_problem(user, weeks, this_week):
+    if problem := swap_problem(weeks, this_week):
         await update.message.reply_text(problem)
         return
-
-    # Put the asker's week first.
-    if not member(rotation.pair(weeks[0]), user):
-        weeks.reverse()
-    mine, theirs = weeks
-    my_i, their_i = rotation.pair_index(mine), rotation.pair_index(theirs)
-    asker = member(rotation.roster[my_i], user)
-    ours, others = rotation.roster[my_i], rotation.roster[their_i]
-    key = f"{mine.isoformat()}:{my_i}:{theirs.isoformat()}:{their_i}"
+    a, b = sorted(weeks)
+    rotation.swap_weeks(a, b)
     await update.message.reply_text(
-        f"🔄 {html.escape(asker.name)} wants to trade weeks:\n"
-        f"• Wed {mine:%-m/%-d}: {html.escape(names(others))} instead of {html.escape(names(ours))}\n"
-        f"• Wed {theirs:%-m/%-d}: {html.escape(names(ours))} instead of {html.escape(names(others))}\n\n"
-        f"{mentions(others)}, do you accept?",
-        parse_mode=ParseMode.HTML,
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("✅ Accept", callback_data=f"swap:yes:{key}"),
-            InlineKeyboardButton("❌ Decline", callback_data=f"swap:no:{key}"),
-        ]]),
-    )
-
-
-async def on_swap_answer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    query = update.callback_query
-    _, answer, w1, i1, w2, i2 = query.data.split(":")
-    week1, week2, pair1, pair2 = date.fromisoformat(w1), date.fromisoformat(w2), int(i1), int(i2)
-    asker, asked = rotation.roster[pair1], rotation.roster[pair2]
-    user = query.from_user.id
-
-    if answer == "no" and (who := member(asker, user) or member(asked, user)):
-        verb = "cancelled" if member(asker, user) else "declined"
-        await query.answer()
-        await query.edit_message_text(f"❌ Swap {verb} by {html.escape(who.name)}.", parse_mode=ParseMode.HTML)
-        return
-    if not (who := member(asked, user)):
-        await query.answer(f"Only {names(asked)} can answer this.", show_alert=True)
-        return
-    unchanged = rotation.pair_index(week1) == pair1 and rotation.pair_index(week2) == pair2
-    if not unchanged or rotation.done_by(week1) or rotation.done_by(week2):
-        await query.answer()
-        await query.edit_message_text("This swap is out of date: the rotation changed since it was asked. Try /swap again.")
-        return
-    rotation.swap_weeks(week1, week2)
-    await query.answer("Swapped 👍")
-    await query.edit_message_text(
-        f"✅ {html.escape(who.name)} accepted the swap.\n"
-        f"• Wed {week1:%-m/%-d}: {html.escape(names(asked))}\n"
-        f"• Wed {week2:%-m/%-d}: {html.escape(names(asker))}",
+        f"🔄 {html.escape(update.effective_user.first_name)} swapped weeks:\n"
+        f"• Wed {a:%-m/%-d}: {mentions(rotation.pair(a))}\n"
+        f"• Wed {b:%-m/%-d}: {mentions(rotation.pair(b))}",
         parse_mode=ParseMode.HTML,
     )
 
@@ -216,11 +171,11 @@ async def help_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "🔁 Thursday 9am: duty passes to the next pair\n"
         "All times are Pacific. Tap ✅ Done on a reminder once the bins are out and I'll stop nagging.\n\n"
         "<b>Swapping</b>\n"
-        "Can't do your week? Trade with another pair: /swap 12/16 12/23 swaps whoever is on those two weeks. "
-        "The other pair gets an Accept button, and nothing changes unless they tap it.\n\n"
+        "Can't do your week? /swap 12/16 12/23 swaps whoever is on those two weeks. "
+        "I'll tag both pairs so everyone knows.\n\n"
         "<b>Commands</b>\n"
         "/duty – who's on this week and the order after that\n"
-        "/swap 12/16 12/23 – trade those two weeks (the other pair accepts)\n"
+        "/swap 12/16 12/23 – swap who is on those two weeks\n"
         "/whoami – your Telegram ID\n\n"
         '🛠️ Want to change how I work? <a href="https://github.com/waynetanjh/schedule-bot">Here\'s my code</a>. '
         "Pull requests welcome.",
@@ -231,7 +186,7 @@ async def help_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 COMMANDS = [
     BotCommand("duty", "Who is on trash this week and the order after"),
-    BotCommand("swap", "Trade two weeks, e.g. /swap 12/16 12/23"),
+    BotCommand("swap", "Swap two weeks, e.g. /swap 12/16 12/23"),
     BotCommand("whoami", "Your Telegram ID"),
     BotCommand("help", "How this works"),
 ]
@@ -249,7 +204,6 @@ def main() -> None:
     app.add_handler(CommandHandler("swap", swap))
     app.add_handler(CommandHandler("whoami", whoami))
     app.add_handler(CallbackQueryHandler(on_done, pattern=r"^done:"))
-    app.add_handler(CallbackQueryHandler(on_swap_answer, pattern=r"^swap:(yes|no):"))
 
     jobs = app.job_queue
     jobs.run_daily(tuesday_reminder, time(20, 0, tzinfo=TZ), days=(TUESDAY,))
