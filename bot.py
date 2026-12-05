@@ -140,10 +140,20 @@ async def whoami(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def help_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    week = pickup_wednesday(datetime.now(TZ))
+    current = rotation.pair_index(week)
+    order = "\n".join(
+        f"{i + 1}. {names(pair)}{'  ← this week' if i == current else ''}"
+        for i, pair in enumerate(rotation.roster)
+    )
     await update.message.reply_text(
-        "🗑️ Reminder Bot\n"
-        "Each week one pair takes the trash out. I tag them Tuesday 8pm and Wednesday 6pm (Pacific), "
-        "and hand duty to the next pair Thursday 9am.\n\n"
+        "👋 Hi, I'm Reminder Bot. I keep track of whose turn it is to take the trash out.\n\n"
+        "Each week one pair is on duty, in this order:\n"
+        f"{order}\n\n"
+        "🕗 Tuesday 8pm: heads-up, pickup is tomorrow night\n"
+        "🕕 Wednesday 6pm: take it out tonight\n"
+        "🔁 Thursday 9am: duty passes to the next pair\n"
+        "(All times Pacific.) Tap ✅ Done on a reminder once the bins are out and I'll stop nagging.\n\n"
         "/oncall – who's on this week and next\n"
         "/swap – trade this week with next week's pair\n"
         "/skip – no reminders this week (e.g. holiday)\n"
