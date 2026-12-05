@@ -1,0 +1,50 @@
+# Copy this into an app's own repo as .github/workflows/publish-image.yml.
+#
+# On every push to main it builds the app's Dockerfile for both linux/amd64 (the OVH VPS) and
+# linux/arm64 (the local VM), and pushes it to ghcr.io/<owner>/<repo> tagged with the commit,
+# e.g. ghcr.io/waynetanjh/my-app:sha-1a2b3c4. To deploy that build, put the tag in
+# apps/<app>/values.yaml in k8s-infrastructure and push.
+name: Publish image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Lets the built-in GITHUB_TOKEN push to this repo's ghcr package; no personal token needed.
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Builds the arm64 half on GitHub's amd64 runner by emulating an arm64 CPU.
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,prefix=sha-
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
