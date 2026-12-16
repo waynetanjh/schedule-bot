@@ -1,0 +1,21 @@
+README.md
+  s_e845afaa4b588a::t_519c6e95a0a560 13
+bot.py
+  s_e845afaa4b588a::t_3dee5bd62a4c45 1-2,35,67,120,122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f5006a74b7c6103fa473092c8f0c2e5f9444caa",
+  "prompts": {},
+  "sessions": {
+    "s_e845afaa4b588a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "370a9a7d-a17c-4cb5-a611-13434dcedf1f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "waynetanjh <waynetanjunheng@gmail.com>"
+    }
+  }
+}
