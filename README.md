@@ -21,25 +21,18 @@ Only the pair on duty can tap Done.
 | Command | What it does |
 |---|---|
 | `/help` | How the bot works, plus a link to this repo |
-| `/duty` | Who's on duty this week, and the next few weeks with dates (swaps included) |
-| `/swap 12/16 12/23` | Swap who is on those two weeks (see below) |
+| `/duty` | Who's on duty this week, and the next few weeks with dates |
 | `/whoami` | Your Telegram user ID, for adding someone to the roster |
-
-### Swapping weeks
-
-`/swap 12/16 12/23` swaps whoever is on those two weeks, straight away, and the bot tags both pairs so everyone sees it. `/duty` lists the upcoming dates. Dates can also be written `Dec 16` or `2026-12-16`, and any day counts as the duty week it falls in.
-
-Anyone in the house group can swap. It's refused outside the group, for weeks in the past, and for weeks already marked done.
 
 ## Code
 
 | File | What's in it |
 |---|---|
-| `rotation.py` | Whose week it is, worked out from the date, plus swaps and Done taps saved to a JSON file |
+| `rotation.py` | Whose week it is, worked out from the date, plus Done taps saved to a JSON file |
 | `bot.py` | The Telegram commands, buttons and the three weekly reminders |
 | `test_rotation.py` | Tests for the rotation |
 
-A duty week is named by its pickup Wednesday and runs from Thursday 9am to the next Thursday 9am. Pair `n` is on duty `n` weeks after `ANCHOR_WEDNESDAY`, counting round robin, unless a swap overrode that week.
+A duty week is named by its pickup Wednesday and runs from Thursday 9am to the next Thursday 9am. Pair `n` is on duty `n` weeks after `ANCHOR_WEDNESDAY`, counting round robin.
 
 The bot asks Telegram for new messages (long polling), so it needs no public URL. Only one copy can run per bot token: if you run it locally with the real token, the deployed copy stops getting messages until you stop yours.
 
@@ -52,8 +45,8 @@ All come from environment variables; none are in this repo.
 | `TELEGRAM_BOT_TOKEN` | From @BotFather |
 | `CHAT_ID` | The group the reminders go to |
 | `ROSTER` | JSON pairs in turn order: `[[{"name": "A", "id": 123}, {"name": "B", "id": 456}], ...]`. IDs come from `/whoami` |
-| `ANCHOR_WEDNESDAY` | Pickup Wednesday of pair 1's first week, e.g. `2026-12-09` |
-| `STATE_PATH` | Where swaps and Done taps are saved. Default `/data/state.json` |
+| `ANCHOR_WEDNESDAY` | Pickup Wednesday of pair 1's first week, e.g. `2026-12-16` |
+| `STATE_PATH` | Where Done taps are saved. Default `/data/state.json` |
 
 ## Running the tests
 
