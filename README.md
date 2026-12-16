@@ -64,4 +64,6 @@ The bot runs on a Kubernetes cluster managed by ArgoCD. Every push to `main`, in
 1. builds the image for amd64 and arm64 and pushes it to `ghcr.io/waynetanjh/schedule-bot:sha-<commit>`
 2. points the cluster's config at that new tag, and ArgoCD rolls it out within a few minutes
 
+Step 2 needs the `INFRA_TOKEN` secret on this repo (a fine-grained token with Contents read and write on `waynetanjh/k8s-infrastructure` only), and **it isn't set yet**. Until it is, a merge only publishes the image, and the run still shows green. To deploy, put the new `sha-<commit>` tag in `apps/schedule-bot/values.yaml` in `k8s-infrastructure` by hand and push it.
+
 The roster, chat ID and bot token live in the cluster's config, not here. To change who's in the rotation, ask Wayne.
