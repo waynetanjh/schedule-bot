@@ -10,8 +10,7 @@ Roommates are split into pairs, and the pairs take turns **round robin**, one we
 
 | When (Pacific time) | What the bot does |
 |---|---|
-| Tuesday 8:00pm | Heads-up: pickup is tomorrow night. Has a ✅ Done button. |
-| Wednesday 6:00pm | Take it out tonight. Skipped if someone already tapped Done. |
+| Tuesday 8:00pm | Put the bins out tonight, pickup is Wednesday 8am. Has a ✅ Done button. |
 | Thursday 9:00am | Duty passes to the next pair, and the bot says who. |
 
 Only the pair on duty can tap Done.

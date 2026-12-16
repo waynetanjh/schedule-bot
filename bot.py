@@ -1,5 +1,5 @@
-"""Reminder Bot: tags this week's pair in the house group on Tuesday night and Wednesday evening,
-and hands duty to the next pair on Thursday morning. Times are Pacific.
+"""Reminder Bot: tags this week's pair in the house group on Tuesday night, the evening before the
+Wednesday 8am pickup, and hands duty to the next pair on Thursday morning. Times are Pacific.
 
 Settings come from the environment:
   TELEGRAM_BOT_TOKEN  from @BotFather
@@ -32,7 +32,7 @@ rotation = Rotation(
 )
 
 # python-telegram-bot numbers days from Sunday = 0.
-TUESDAY, WEDNESDAY, THURSDAY = 2, 3, 4
+TUESDAY, THURSDAY = 2, 4
 
 
 def mention(p: Person) -> str:
@@ -64,15 +64,7 @@ async def tuesday_reminder(context: ContextTypes.DEFAULT_TYPE) -> None:
     if rotation.done_by(week):
         return
     pair = rotation.pair(week)
-    await send(context, f"🗑️ {mentions(pair)}, you're on trash this week. Pickup is <b>tomorrow night</b>.\nTap ✅ once the bins are out.", week)
-
-
-async def wednesday_reminder(context: ContextTypes.DEFAULT_TYPE) -> None:
-    week = pickup_wednesday(datetime.now(TZ))
-    if rotation.done_by(week):
-        return
-    pair = rotation.pair(week)
-    await send(context, f"⏰ {mentions(pair)}, trash goes out <b>tonight</b>! Pickup is tonight.\nTap ✅ once the bins are out.", week)
+    await send(context, f"🗑️ {mentions(pair)}, you're on trash this week. Pickup is <b>tomorrow at 8am</b>, so put the bins out tonight.\nTap ✅ once the bins are out.", week)
 
 
 async def thursday_handoff(context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -125,10 +117,9 @@ async def help_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "<b>How it works</b>\n"
         "Roommates are split into pairs, and the pairs take turns one week each (round robin). "
         "I tag the pair on duty:\n"
-        "🕗 Tuesday 8pm: heads-up, pickup is tomorrow night\n"
-        "🕕 Wednesday 6pm: take it out tonight\n"
+        "🕗 Tuesday 8pm: put the bins out tonight, pickup is Wednesday 8am\n"
         "🔁 Thursday 9am: duty passes to the next pair\n"
-        "All times are Pacific. Tap ✅ Done on a reminder once the bins are out and I'll stop nagging.\n\n"
+        "All times are Pacific. Tap ✅ Done on the reminder once the bins are out.\n\n"
         "<b>Commands</b>\n"
         "/duty – who's on this week and the order after that\n"
         "/whoami – your Telegram ID\n\n"
@@ -160,7 +151,6 @@ def main() -> None:
 
     jobs = app.job_queue
     jobs.run_daily(tuesday_reminder, time(20, 0, tzinfo=TZ), days=(TUESDAY,))
-    jobs.run_daily(wednesday_reminder, time(18, 0, tzinfo=TZ), days=(WEDNESDAY,))
     jobs.run_daily(thursday_handoff, HANDOFF.replace(tzinfo=TZ), days=(THURSDAY,))
 
     log.info("Reminder Bot started; roster %s", [names(p) for p in rotation.roster])
