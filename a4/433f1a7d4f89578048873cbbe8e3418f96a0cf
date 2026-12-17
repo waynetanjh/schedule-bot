@@ -1,0 +1,21 @@
+README.md
+  s_1361e12a369438::t_77341ae7aaeb0a 14,23
+bot.py
+  s_1361e12a369438::t_dddc4d966d78d1 72-77,97,99,125,128,138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a4433f1a7d4f89578048873cbbe8e3418f96a0cf",
+  "prompts": {},
+  "sessions": {
+    "s_1361e12a369438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "102b512f-d853-46d0-8f2c-183902e90788",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "waynetanjh <waynetanjunheng@gmail.com>"
+    }
+  }
+}
