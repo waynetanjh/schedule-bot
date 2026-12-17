@@ -11,7 +11,7 @@ Roommates are split into pairs, and the pairs take turns **round robin**, one we
 | When (Pacific time) | What the bot does |
 |---|---|
 | Tuesday 8:00pm | Put the bins out tonight, pickup is Wednesday 8am. Has a ✅ Done button. |
-| Thursday 9:00am | Duty passes to the next pair, and the bot says who. |
+| Thursday 9:00am | Duty passes to the next pair, and the bot says who and for which Wednesday. |
 
 Only the pair on duty can tap Done.
 
@@ -20,7 +20,7 @@ Only the pair on duty can tap Done.
 | Command | What it does |
 |---|---|
 | `/help` | How the bot works, plus a link to this repo |
-| `/duty` | Who's on duty this week, and the next few weeks with dates |
+| `/duty` | Who has the coming pickup, and the next few weeks with dates |
 | `/whoami` | Your Telegram user ID, for adding someone to the roster |
 
 ## Code

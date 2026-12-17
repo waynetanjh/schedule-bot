@@ -69,8 +69,12 @@ async def tuesday_reminder(context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def thursday_handoff(context: ContextTypes.DEFAULT_TYPE) -> None:
     week = pickup_wednesday(datetime.now(TZ))
-    pair, nxt = rotation.pair(week), rotation.pair(week + timedelta(days=7))
-    await send(context, f"🔁 Trash duty this week: {mentions(pair)}.\nNext week: {html.escape(names(nxt))}.")
+    last, after = week - timedelta(weeks=1), week + timedelta(weeks=1)
+    await send(
+        context,
+        f"🔁 Wednesday {last:%-m/%-d} is done. Next pickup is <b>Wed {week:%-m/%-d}</b>: {mentions(rotation.pair(week))}.\n"
+        f"After that, Wed {after:%-m/%-d}: {html.escape(names(rotation.pair(after)))}.",
+    )
 
 
 async def on_done(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -90,9 +94,9 @@ async def on_done(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def duty(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """This week's pair and the next few weeks."""
+    """The pair for the coming pickup and the ones after it."""
     week = pickup_wednesday(datetime.now(TZ))
-    lines = [f"🗑️ <b>This week</b> (pickup Wed {week:%-m/%-d}): {html.escape(names(rotation.pair(week)))}"]
+    lines = [f"🗑️ <b>Pickup Wed {week:%-m/%-d}</b>: {html.escape(names(rotation.pair(week)))}"]
     if done := rotation.done_by(week):
         lines.append(f"Done ✅ by {html.escape(done)}")
     lines.append("\n<b>Up next</b> (round robin):")
@@ -118,10 +122,10 @@ async def help_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "Roommates are split into pairs, and the pairs take turns one week each (round robin). "
         "I tag the pair on duty:\n"
         "🕗 Tuesday 8pm: put the bins out tonight, pickup is Wednesday 8am\n"
-        "🔁 Thursday 9am: duty passes to the next pair\n"
+        "🔁 Thursday 9am: duty passes to the next pair, for the following Wednesday's pickup\n"
         "All times are Pacific. Tap ✅ Done on the reminder once the bins are out.\n\n"
         "<b>Commands</b>\n"
-        "/duty – who's on this week and the order after that\n"
+        "/duty – who has the coming pickup and the order after that\n"
         "/whoami – your Telegram ID\n\n"
         '🛠️ Want to change how I work? <a href="https://github.com/waynetanjh/schedule-bot">Here\'s my code</a>. '
         "Pull requests welcome.",
@@ -131,7 +135,7 @@ async def help_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 COMMANDS = [
-    BotCommand("duty", "Who is on trash this week and the order after"),
+    BotCommand("duty", "Who has the coming trash pickup and the order after"),
     BotCommand("whoami", "Your Telegram ID"),
     BotCommand("help", "How this works"),
 ]
